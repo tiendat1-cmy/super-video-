@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super Video Assistant</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+            <path d="M7 5.5L17.5 12L7 18.5V5.5Z" fill="currentColor" />
+            <circle cx="18.5" cy="5.5" r="2.2" fill="#c084fc" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Super Video Assistant</h1>
+          <span class="brand-sub" id="currentHostLabel">Đang kết nối trang...</span>
+        </div>
+      </div>
+      <div class="status-pill" id="globalStatusPill" title="Trạng thái kết nối trên tab hiện tại">
+        <span class="status-dot"></span>
+        <span id="globalStatusText">Đang tải</span>
+      </div>
+    </header>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="tab-bar" role="tablist" aria-label="Chức năng chính">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="video">
+        <span>Video</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="ai">
+        <span>AI Quiz</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="adfilter">
+        <span>Ad Filter</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="settings">
+        <span>Settings</span>
+      </button>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="tab-content">
+      <!-- TAB 1: VIDEO -->
+      <section class="tab-panel active" id="panel-video" role="tabpanel">
+        <div class="card hero-speed-card">
+          <div class="speed-header-row">
+            <div>
+              <div class="muted-label">Tốc độ hiện tại (thực tế)</div>
+              <div class="speed-display">
+                <span id="currentSpeedValue">1.00</span><span class="speed-unit">x</span>
+              </div>
+            </div>
+            <div class="speed-step-controls">
+              <button class="btn btn-icon" id="speedDownBtn" title="Giảm tốc độ">-</button>
+              <button class="btn btn-secondary btn-sm" id="speedResetBtn" title="Đặt về 1x">1x</button>
+              <button class="btn btn-icon" id="speedUpBtn" title="Tăng tốc độ">+</button>
+            </div>
+          </div>
+
+          <div class="form-row compact">
+            <div class="card-title-row">
+              <label for="videoSelector" class="muted-label">Video mục tiêu (<span id="videoCountBadge">0</span>)</label>
+              <span class="badge" id="videoDetectionBadge">Đang kiểm tra...</span>
+            </div>
+            <select id="videoSelector" class="select-input">
+              <option value="all">Tất cả video trên trang</option>
+            </select>
+          </div>
+
+          <div id="videoWarningBanner" class="alert alert-warning hidden"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title-row">
+            <h2>Mốc tốc độ nhanh</h2>
+            <button class="btn btn-ghost btn-xs" id="saveAsDefaultSpeedBtn">Lưu làm mặc định</button>
+          </div>
+          <div class="preset-grid" id="speedPresetGrid">
+            <button class="preset-btn" data-speed="0.5">0.5x</button>
+            <button class="preset-btn" data-speed="1">1x</button>
+            <button class="preset-btn" data-speed="1.5">1.5x</button>
+            <button class="preset-btn" data-speed="2">2x</button>
+            <button class="preset-btn" data-speed="5">5x</button>
+            <button class="preset-btn" data-speed="10">10x</button>
+            <button class="preset-btn" data-speed="20">20x</button>
+            <button class="preset-btn" data-speed="50">50x</button>
+          </div>
+          <p class="helper-note">
+            Lưu ý: Trình duyệt &amp; một số trình phát có thể giới hạn <code>playbackRate</code> tối đa (thường 16x) hoặc tự đặt lại tốc độ.
+          </p>
+        </div>
+
+        <div class="card">
+          <h2>Điều khiển phát</h2>
+          <div class="playback-controls">
+            <button class="btn btn-secondary hidden" id="seekBackBtn">-10s</button>
+            <button class="btn btn-primary" id="togglePlayBtn">Phát / Tạm dừng</button>
+            <button class="btn btn-secondary hidden" id="seekForwardBtn">+10s</button>
+            <button class="btn btn-secondary" id="toggleMuteBtn">Âm thanh</button>
+          </div>
+          <div class="shortcut-mini-list" id="videoShortcutSummary"></div>
+          <p class="helper-note">
+            Mẹo: Nếu website tự tạm dừng khi bạn mở Popup (do mất focus tab), hãy dùng phím tắt trực tiếp trên trang để tăng/giảm tốc độ mà không rời tab.
+          </p>
+        </div>
+      </section>
+
+      <!-- TAB 2: AI QUIZ ASSISTANT -->
+      <section class="tab-panel" id="panel-ai" role="tabpanel">
+        <div id="aiProctorBanner" class="alert alert-danger hidden"></div>
+
+        <div class="card">
+          <div class="ai-action-grid">
+            <button class="btn btn-primary" id="readPageQuestionBtn">Đọc từ trang</button>
+            <button class="btn btn-secondary" id="captureOcrBtn">OCR màn hình</button>
+            <button class="btn btn-secondary" id="uploadOcrBtn">Tải ảnh OCR</button>
+            <button class="btn btn-ghost" id="toggleManualModeBtn">Nhập thủ công</button>
+          </div>
+          <input type="file" id="ocrFileInput" accept="image/*" class="hidden" />
+          <div id="ocrImagePreviewRow" class="ocr-preview-row hidden">
+            <span class="ocr-chip">Đã đính kèm ảnh OCR</span>
+            <button class="btn btn-ghost btn-xs" id="clearOcrImageBtn">Xóa ảnh</button>
+          </div>
+          <div id="aiStatusBanner" class="alert alert-info hidden"></div>
+        </div>
+
+        <div class="card" id="questionEditorCard">
+          <div class="card-title-row">
+            <h2>Nội dung câu hỏi</h2>
+            <span class="badge badge-muted" id="questionSourceBadge">Chưa đọc</span>
+          </div>
+          <textarea
+            id="questionInput"
+            class="text-input textarea-sm"
+            rows="3"
+            placeholder="Nhấn 'Đọc từ trang', 'OCR màn hình', dán ảnh (Ctrl+V), hoặc nhập câu hỏi thủ công tại đây..."
+          ></textarea>
+
+          <div class="options-editor" id="optionsEditor">
+            <div class="option-input-row">
+              <span class="opt-tag">A</span>
+              <input type="text" class="text-input opt-field" data-label="A" placeholder="Phương án A (tùy chọn)" />
+            </div>
+            <div class="option-input-row">
+              <span class="opt-tag">B</span>
+              <input type="text" class="text-input opt-field" data-label="B" placeholder="Phương án B (tùy chọn)" />
+            </div>
+            <div class="option-input-row">
+              <span class="opt-tag">C</span>
+              <input type="text" class="text-input opt-field" data-label="C" placeholder="Phương án C (tùy chọn)" />
+            </div>
+            <div class="option-input-row">
+              <span class="opt-tag">D</span>
+              <input type="text" class="text-input opt-field" data-label="D" placeholder="Phương án D (tùy chọn)" />
+            </div>
+          </div>
+
+          <div class="ai-submit-row">
+            <button class="btn btn-primary btn-full" id="analyzeQuizBtn">Phân tích với Gemini AI</button>
+          </div>
+        </div>
+
+        <div class="card result-card hidden" id="aiResultCard">
+          <div class="card-title-row">
+            <h2>Kết quả phân tích AI</h2>
+            <span class="badge" id="confidenceBadge">--</span>
+          </div>
+
+          <div id="aiInsufficientAlert" class="alert alert-warning hidden"></div>
+
+          <div class="result-section">
+            <div class="muted-label">Câu hỏi</div>
+            <p class="result-question" id="resultQuestionText"></p>
+          </div>
+
+          <div class="result-section" id="resultOptionsSection">
+            <div class="muted-label">Các phương án</div>
+            <ul class="result-options-list" id="resultOptionsList"></ul>
+          </div>
+
+          <div class="result-answer-box">
+            <div class="muted-label">Đáp án AI đề xuất</div>
+            <div class="suggested-answer-value" id="resultSuggestedAnswer">--</div>
+          </div>
+
+          <div class="result-section">
+            <div class="muted-label">Giải thích</div>
+            <p class="result-explanation" id="resultExplanationText"></p>
+          </div>
+
+          <div class="result-actions">
+            <button class="btn btn-secondary" id="reanalyzeBtn">Phân tích lại</button>
+            <button class="btn btn-primary" id="copyAnswerBtn">Sao chép câu trả lời</button>
+          </div>
+          <p class="helper-note">
+            Công cụ chỉ hỗ trợ tham khảo và không bao giờ tự chọn đáp án hay tự nộp bài.
+          </p>
+        </div>
+      </section>
+
+      <!-- TAB 3: AD FILTERING -->
+      <section class="tab-panel" id="panel-adfilter" role="tabpanel">
+        <div class="card">
+          <div class="switch-row">
+            <div>
+              <h2>Lọc quảng cáo hiển thị</h2>
+              <p class="muted-sub">Chỉ ẩn phần tử quảng cáo tĩnh cục bộ, không tải mã từ bên ngoài.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="adFilterEnabledToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div id="adFilterSiteStatus" class="alert alert-info">Đang kiểm tra trạng thái trang...</div>
+        </div>
+
+        <div class="card youtube-policy-card">
+          <h2>Chính sách trên YouTube</h2>
+          <p class="muted-sub">
+            Tiện ích không chặn quảng cáo video trên YouTube và không can thiệp cơ chế kiểm tra truy cập của nền tảng.
+            Để xem không quảng cáo hợp lệ, hãy sử dụng dịch vụ chính thức:
+          </p>
+          <a
+            href="https://www.youtube.com/premium"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-secondary btn-sm link-btn"
+          >Tìm hiểu YouTube Premium</a>
+        </div>
+
+        <div class="card">
+          <div class="form-row">
+            <label for="adFilterModeSelect" class="muted-label">Chế độ áp dụng</label>
+            <select id="adFilterModeSelect" class="select-input">
+              <option value="all_except_excluded">Áp dụng tất cả website (trừ danh sách ngoại lệ)</option>
+              <option value="only_included">Chỉ áp dụng trên website được thêm</option>
+            </select>
+          </div>
+
+          <div class="site-list-block">
+            <div class="card-title-row">
+              <h3>Website được áp dụng</h3>
+              <button class="btn btn-ghost btn-xs" id="addCurrentToIncludedBtn">+ Trang hiện tại</button>
+            </div>
+            <div class="inline-input-group">
+              <input type="text" id="includedSiteInput" class="text-input" placeholder="vd: example.com" />
+              <button class="btn btn-secondary btn-sm" id="addIncludedSiteBtn">Thêm</button>
+            </div>
+            <div class="chip-list" id="includedSitesList"></div>
+          </div>
+
+          <div class="site-list-block">
+            <div class="card-title-row">
+              <h3>Website ngoại lệ</h3>
+              <button class="btn btn-ghost btn-xs" id="addCurrentToExcludedBtn">+ Trang hiện tại</button>
+            </div>
+            <div class="inline-input-group">
+              <input type="text" id="excludedSiteInput" class="text-input" placeholder="vd: mybank.com" />
+              <button class="btn btn-secondary btn-sm" id="addExcludedSiteBtn">Thêm</button>
+            </div>
+            <div class="chip-list" id="excludedSitesList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS -->
+      <section class="tab-panel" id="panel-settings" role="tabpanel">
+        <div class="card">
+          <h2>Cấu hình Gemini AI</h2>
+          <div class="form-row">
+            <label for="geminiApiKeyInput" class="muted-label">Gemini API Key (lưu cục bộ)</label>
+            <div class="inline-input-group">
+              <input type="password" id="geminiApiKeyInput" class="text-input" placeholder="Nhập AIza..." autocomplete="off" />
+              <button class="btn btn-secondary btn-sm" id="toggleApiKeyVisBtn">Hiện</button>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label for="geminiModelSelect" class="muted-label">Model Gemini</label>
+            <select id="geminiModelSelect" class="select-input">
+              <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh &amp; OCR tốt)</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro (Phân tích sâu)</option>
+            </select>
+          </div>
+
+          <div class="inline-actions">
+            <button class="btn btn-primary btn-sm" id="saveApiSettingsBtn">Lưu cấu hình AI</button>
+            <button class="btn btn-secondary btn-sm" id="testApiKeyBtn">Kiểm tra kết nối</button>
+          </div>
+          <div id="apiTestBanner" class="alert alert-info hidden"></div>
+        </div>
+
+        <div class="card">
+          <h2>Mặc định Video &amp; Giao diện</h2>
+          <div class="form-row">
+            <label for="defaultSpeedSelect" class="muted-label">Tốc độ mặc định</label>
+            <select id="defaultSpeedSelect" class="select-input">
+              <option value="0.5">0.5x</option>
+              <option value="1">1x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2x</option>
+              <option value="5">5x</option>
+              <option value="10">10x</option>
+              <option value="20">20x</option>
+              <option value="50">50x</option>
+            </select>
+          </div>
+
+          <div class="switch-row compact">
+            <span>Tự động áp dụng tốc độ khi chuyển video</span>
+            <label class="switch">
+              <input type="checkbox" id="autoApplySpeedToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="switch-row compact">
+            <span>Tự động tạm dừng video khi ẩn tab (mặc định tắt)</span>
+            <label class="switch">
+              <input type="checkbox" id="autoPauseOnTabLeaveToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="switch-row compact">
+            <span>Hiển thị nút tua video (-10s / +10s) — mặc định tắt</span>
+            <label class="switch">
+              <input type="checkbox" id="enableSeekControlsToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="switch-row compact">
+            <span>Hiển thị HUD tốc độ trên video</span>
+            <label class="switch">
+              <input type="checkbox" id="showSpeedHudToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="switch-row compact">
+            <span>Dark Mode (Chế độ tối)</span>
+            <label class="switch">
+              <input type="checkbox" id="darkModeToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="switch-row compact">
+            <span>Ghi log debug (Console)</span>
+            <label class="switch">
+              <input type="checkbox" id="debugLoggingToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title-row">
+            <h2>Phím tắt nhanh</h2>
+            <button class="btn btn-ghost btn-xs" id="resetShortcutsBtn">Mặc định</button>
+          </div>
+          <div id="shortcutsEditorList" class="shortcuts-list"></div>
+          <p class="helper-note">Nhấn vào ô phím tắt rồi nhấn tổ hợp phím mới để thay đổi.</p>
+        </div>
+
+        <div class="card">
+          <button class="btn btn-danger btn-full" id="resetAllSettingsBtn">Khôi phục toàn bộ cài đặt gốc</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="utils/logger.js"></script>
+  <script src="utils/shortcuts.js"></script>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
